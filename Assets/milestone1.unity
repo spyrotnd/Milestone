@@ -2523,6 +2523,9 @@ MonoBehaviour:
   visionRange: 10
   fieldOfView: 60
   targetHeight: 1
+  bodyRenderer: {fileID: 0}
+  patrolMaterial: {fileID: 2100000, guid: e38e61d5c038425e81f626c29bc7a810, type: 2}
+  chaseMaterial: {fileID: 2100000, guid: c28e3217e67847b9a91bd7498b96f8fa, type: 2}
 --- !u!1 &939156660
 GameObject:
   m_ObjectHideFlags: 0

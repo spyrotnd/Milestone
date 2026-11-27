@@ -20,8 +20,21 @@ public class GuardAI : MonoBehaviour
     [Tooltip("The full width of the vision cone, in degrees.")]
     public float fieldOfView = 60f;
 
+    [Tooltip("Once chasing, keep tracking the player even outside the cone, as long as they stay in range and in sight.")]
+    public bool trackOutsideConeWhileChasing = true;
+
     [Tooltip("Height above the player's feet that the sight ray aims at.")]
     public float targetHeight = 1f;
+
+    [Header("State Feedback")]
+    [Tooltip("The renderer whose material changes with the state. Defaults to this object's own renderer.")]
+    public Renderer bodyRenderer;
+
+    [Tooltip("Material shown while patrolling.")]
+    public Material patrolMaterial;
+
+    [Tooltip("Material shown while chasing the player.")]
+    public Material chaseMaterial;
 
     private AIState state = AIState.Patrol;
     private NavMeshAgent agent;
@@ -32,11 +45,19 @@ public class GuardAI : MonoBehaviour
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
+        if (bodyRenderer == null) bodyRenderer = GetComponent<Renderer>();
+    }
+
+    private void Start()
+    {
+        ApplyStateMaterial();
     }
 
     private void Update()
     {
+        AIState previous = state;
         state = CanSeePlayer() ? AIState.Chase : AIState.Patrol;
+        if (state != previous) ApplyStateMaterial();
 
         if (state == AIState.Chase)
         {
@@ -46,6 +67,14 @@ public class GuardAI : MonoBehaviour
         {
             Patrol();
         }
+    }
+
+    private void ApplyStateMaterial()
+    {
+        if (bodyRenderer == null) return;
+
+        Material material = state == AIState.Chase ? chaseMaterial : patrolMaterial;
+        if (material != null) bodyRenderer.sharedMaterial = material;
     }
 
     private void Chase()
@@ -75,8 +104,9 @@ public class GuardAI : MonoBehaviour
 
         Vector3 directionToPlayer = (player.position - transform.position).normalized;
 
+        bool alreadyChasing = state == AIState.Chase && trackOutsideConeWhileChasing;
         float angle = Vector3.Angle(transform.forward, directionToPlayer);
-        if (angle > fieldOfView / 2f) return false;
+        if (!alreadyChasing && angle > fieldOfView / 2f) return false;
 
         Vector3 eyeTarget = player.position + Vector3.up * targetHeight;
         Vector3 rayDirection = (eyeTarget - transform.position).normalized;
